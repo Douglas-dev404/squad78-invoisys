@@ -11,6 +11,7 @@ export function SideNavBar({
     { icon: 'rate_review', label: 'Releases', to: '/releases' },
     { icon: 'history', label: 'Histórico de envios', to: '/historico' },
     { icon: 'contact_mail', label: 'Destinatários', to: '/destinatarios' },
+    { icon: 'groups', label: 'Clientes', to: '/clientes' },
     ...(isAdmin ? [{ icon: 'group', label: 'Usuários', to: '/usuarios' }] : []),
   ];
 
