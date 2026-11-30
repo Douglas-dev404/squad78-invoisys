@@ -9,7 +9,7 @@ export function SideNavBar({
   const navItems = [
     { icon: 'dashboard', label: 'Dashboard', to: '/dashboard' },
     { icon: 'rate_review', label: 'Releases', to: '/releases' },
-    { icon: 'history', label: 'Histórico de envios', to: '/historico' },
+    { icon: 'history', label: 'Histórico', to: '/historico' },
     ...(isAdmin ? [{ icon: 'group', label: 'Usuários', to: '/usuarios' }] : []),
   ];
 

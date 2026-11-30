@@ -174,8 +174,9 @@ Limitações atuais, conferidas no código:
   `PublicoAlvo.Cliente` por padrão). O modelo e as rotas de revisão/exportação já aceitam
   os quatro públicos (`cliente`, `comercial`, `suporte`, `interno`), mas as outras versões
   ainda não são geradas.
-- A tela "Histórico de Envios" do front ainda usa dados de exemplo
-  (`frontend/src/data/sentHistory.mock.js`), não a rota do RF-19.
+- Só as exportações têm histórico próprio na API (RF-19). A tela de histórico do front
+  monta as outras ações a partir do detalhe das Releases (RF-11): mostra só a última
+  decisão de cada versão, e edições/exclusões de itens aparecem sem hora nem autor.
 - O envio de e-mail do RF-04/RF-05 ainda não tem SMTP: o adapter `EnvioEmailPendente`
   escreve o link no log da API (nível Warning).
 
@@ -528,17 +529,25 @@ Aprovar, Reabrir e Reprocessar pedem confirmação em diálogo.
 
 ![Detalhe da Release 2027.01.0 aguardando revisão](telas/07-detalhe-release.png)
 
-### 8.8 Histórico de Envios — `SentHistoryPage` (`/historico`)
+### 8.8 Histórico de Ações — `SentHistoryPage` (`/historico`)
 
-**Mostra:** lista paginada de comunicados formalizados com filtros por texto, período,
-tom e status. **Atenção:** a tela ainda usa dados de exemplo
-(`frontend/src/data/sentHistory.mock.js`); a integração com `GET /exportacoes` não foi
-feita.
+**Mostra:** linha do tempo das ações do sistema, da mais recente para a mais antiga:
 
-**Ações:** filtrar, limpar filtros, paginar. O botão "Exportar log" ainda não tem ação
-ligada à API.
+- **Envio**: cada exportação (`GET /exportacoes`), com quem gerou e o formato;
+- **Aprovação** e **Reprovação** (com motivo): a decisão mais recente de cada versão, tirada
+  do detalhe das 30 Releases mais recentes (`GET /releases/{chave}`);
+- só para **admin**: **Edição** e **Exclusão de item** (contagem por versão; a API não
+  registra hora nem autor, então aparecem como "Depois de" a última execução concluída,
+  com selo "Data aproximada") e **Processamento** pela IA (status, modelo e erro).
 
-![Histórico de envios (dados de exemplo)](telas/08-historico.png)
+Filtros por chave ou título, período, ação e público, além de contadores clicáveis por
+ação. Se alguma Release não carrega, um aviso diz qual e o resto da tela continua.
+
+**Ações:** filtrar, limpar filtros, paginar, atualizar, abrir a Release, ver o conteúdo de
+um envio (`GET /exportacoes/{id}`) e "Exportar log", que baixa um CSV (separado por `;`)
+do que está filtrado.
+
+![Histórico (print anterior, ainda da versão com dados de exemplo)](telas/08-historico.png)
 
 ### 8.9 Meu Perfil — `ProfilePage` (`/perfil`)
 
