@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Layout } from '../../components/Layout/Layout';
 import { Button } from '../../components/Button/Button';
+import { ExportacaoModal } from '../../components/ExportacaoModal/ExportacaoModal';
 import { SentHistoryFilters } from '../../components/SentHistoryFilters/SentHistoryFilters';
 import { SentHistoryTable } from '../../components/SentHistoryTable/SentHistoryTable';
 import { useAuth } from '../../hooks/useAuth';
 import { useHistorico } from '../../hooks/useHistorico';
+import { buscarExportacao } from '../../services/exportacoes.service';
+import { mensagemDeErro } from '../../utils/revisao';
 import {
   FILTROS_INICIAIS,
   TIPOS_EVENTO,
@@ -92,6 +95,32 @@ export function SentHistoryPage() {
   const [filters, setFilters] = useState(FILTROS_INICIAIS);
   const [page, setPage] = useState(1);
   const tipos = tiposVisiveis(isAdmin);
+  const [previa, setPrevia] = useState(null);
+  const leitura = useRef(null);
+
+  useEffect(() => () => leitura.current?.abort(), []);
+
+  const fecharPrevia = () => {
+    leitura.current?.abort();
+    leitura.current = null;
+    setPrevia(null);
+  };
+
+  // Abre o conteúdo de um envio (GET /exportacoes/{id}) no mesmo modal da revisão.
+  const verConteudo = async (evento) => {
+    leitura.current?.abort();
+    const controller = new AbortController();
+    leitura.current = controller;
+    setPrevia({ evento, exportacao: null, carregando: true, erro: null });
+    try {
+      const detalhe = await buscarExportacao(evento.exportacaoId, { signal: controller.signal });
+      if (!controller.signal.aborted) setPrevia({ evento, exportacao: detalhe, carregando: false, erro: null });
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setPrevia({ evento, exportacao: null, carregando: false, erro: mensagemDeErro(err, 'Não foi possível abrir o conteúdo.') });
+      }
+    }
+  };
 
   // Os chips contam o que os outros filtros deixam, sem o filtro de ação (para mostrar o que cada clique traria).
   const semFiltroDeTipo = useMemo(
@@ -129,6 +158,7 @@ export function SentHistoryPage() {
           page={page}
           pageSize={PAGE_SIZE}
           onPageChange={setPage}
+          onVerConteudo={verConteudo}
           vazio={eventos.length === 0 ? 'Nenhuma ação registrada ainda.' : undefined}
         />
         {isAdmin && (
@@ -183,6 +213,19 @@ export function SentHistoryPage() {
         />
         {conteudo}
       </div>
+
+      {previa && (
+        <ExportacaoModal
+          chave={previa.evento.chaveRelease}
+          publico={previa.evento.publico}
+          exportacao={previa.exportacao}
+          exportando={previa.carregando}
+          bloqueado={false}
+          erro={previa.erro}
+          textoCarregando="Carregando o conteúdo…"
+          onClose={fecharPrevia}
+        />
+      )}
     </Layout>
   );
 }

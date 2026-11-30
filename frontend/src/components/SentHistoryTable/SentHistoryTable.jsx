@@ -19,7 +19,7 @@ function SeloAcao({ tipo }) {
  * @param {Array} props.items eventos da página atual
  * @param {number} props.total total de eventos depois dos filtros
  */
-export function SentHistoryTable({ items, total, page, pageSize, onPageChange, vazio = 'Nenhuma ação encontrada para esses filtros.' }) {
+export function SentHistoryTable({ items, total, page, pageSize, onPageChange, onVerConteudo, vazio = 'Nenhuma ação encontrada para esses filtros.' }) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
@@ -27,7 +27,7 @@ export function SentHistoryTable({ items, total, page, pageSize, onPageChange, v
   return (
     <section aria-label="Registros do histórico" className="overflow-hidden rounded-xl border border-surface-variant/50 bg-surface-container-lowest shadow-[0px_4px_12px_rgba(27,67,50,0.08)]">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] border-collapse text-left text-body-sm">
+        <table className="w-full min-w-[980px] border-collapse text-left text-body-sm">
           <thead className="bg-surface-bright text-label-sm text-on-surface-variant">
             <tr>
               <th scope="col" className="px-md py-sm font-medium">Data e hora</th>
@@ -36,6 +36,7 @@ export function SentHistoryTable({ items, total, page, pageSize, onPageChange, v
               <th scope="col" className="px-md py-sm font-medium">Público</th>
               <th scope="col" className="px-md py-sm font-medium">Responsável</th>
               <th scope="col" className="px-md py-sm font-medium">Detalhe</th>
+              <th scope="col" className="px-md py-sm text-right font-medium">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -65,6 +66,19 @@ export function SentHistoryTable({ items, total, page, pageSize, onPageChange, v
                 <td className="whitespace-nowrap px-md py-sm text-on-surface">{item.usuario ?? '—'}</td>
                 <td className={`min-w-[200px] max-w-[320px] px-md py-sm ${item.falhou ? 'text-error' : 'text-on-surface-variant'}`}>
                   {item.detalhe || '—'}
+                </td>
+                <td className="whitespace-nowrap px-md py-sm text-right">
+                  {item.tipo === 'envio' && item.exportacaoId && onVerConteudo && (
+                    <button
+                      type="button"
+                      onClick={() => onVerConteudo(item)}
+                      aria-label={`Ver conteúdo da exportação de ${item.chaveRelease} (${rotuloPublico(item.publico)})`}
+                      className={`inline-flex items-center gap-1 rounded-lg px-sm py-xs font-medium text-primary hover:bg-primary/5 ${FOCO}`}
+                    >
+                      <span aria-hidden="true" className="material-symbols-outlined text-[18px]">visibility</span>
+                      Ver conteúdo
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

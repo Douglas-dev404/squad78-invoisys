@@ -1,22 +1,10 @@
-import { api } from './http.js';
+import { listarExportacoes } from './exportacoes.service.js';
 import { buscarRelease, listarReleases } from './releases.service.js';
 
 const TAMANHO_PAGINA_EXPORTACOES = 100;
 const MAX_PAGINAS_EXPORTACOES = 5;
 const MAX_RELEASES = 30;
 const CONCORRENCIA = 4;
-
-/**
- * Histórico de exportações, mais recente primeiro.
- * @returns {Promise<{ itens: Array<{ id, chaveRelease, tituloExecutivo, publico, formato, geradoPor, geradoEm }>,
- *   total: number, pagina: number, tamanho: number }>}
- */
-export function listarExportacoes({ pagina = 1, tamanho = 20, publico, busca } = {}) {
-  const query = new URLSearchParams({ pagina: String(pagina), tamanho: String(tamanho) });
-  if (publico) query.set('publico', publico);
-  if (busca?.trim()) query.set('busca', busca.trim());
-  return api.get(`/exportacoes?${query}`);
-}
 
 async function todasAsExportacoes() {
   const itens = [];

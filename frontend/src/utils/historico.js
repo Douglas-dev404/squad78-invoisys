@@ -74,6 +74,7 @@ export function eventosDeExportacoes(exportacoes = []) {
   return exportacoes.map((exportacao) => ({
     id: `envio-${exportacao.id}`,
     tipo: 'envio',
+    exportacaoId: exportacao.id,
     chaveRelease: exportacao.chaveRelease,
     titulo: exportacao.tituloExecutivo ?? null,
     publico: exportacao.publico ?? null,

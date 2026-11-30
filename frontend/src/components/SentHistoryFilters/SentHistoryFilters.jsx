@@ -27,6 +27,7 @@ export function SentHistoryFilters({ filters, tipos, onChange, onClear }) {
               className="min-w-0 w-full border-0 bg-transparent p-0 text-body-sm text-on-surface placeholder:text-on-surface-variant focus:ring-0"
               type="search"
               placeholder="Chave ou título"
+              maxLength={200}
               value={filters.busca}
               onChange={(event) => onChange('busca', event.target.value)}
             />

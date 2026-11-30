@@ -93,6 +93,7 @@ test('linha do tempo junta envios e ordena do mais recente para o mais antigo', 
   const eventos = historico.montarLinhaDoTempo({ exportacoes: [exportacao], releases: [release] }, { isAdmin: true });
   assert.equal(eventos[0].tipo, 'envio');
   assert.equal(eventos[0].detalhe, 'Exportado em Markdown');
+  assert.equal(eventos[0].exportacaoId, 'e1', 'o envio guarda o id para abrir o conteúdo');
   assert.equal(eventos[0].titulo, 'Notas mais rápidas', 'título do envio vem da Release quando a exportação não traz');
   const tempos = eventos.map((e) => Date.parse(e.ocorridoEm));
   assert.deepEqual(tempos, [...tempos].sort((a, b) => b - a));
