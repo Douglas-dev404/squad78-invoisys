@@ -22,6 +22,7 @@ public sealed class EnvioEmailPendente(ILogger<EnvioEmailPendente> logger) : IEn
         return Task.CompletedTask;
     }
 
+    // Comunicado não pode "dar certo" sem provedor: a tela mostraria "Enviado" sem ninguém receber.
     public Task EnviarComunicadoAsync(
         string email,
         string nome,
@@ -31,11 +32,10 @@ public sealed class EnvioEmailPendente(ILogger<EnvioEmailPendente> logger) : IEn
         CancellationToken cancellationToken = default)
     {
         logger.LogWarning(
-            "Envio de e-mail não configurado (Email__ApiKey pendente). Comunicado \"{Assunto}\" "
-            + "seria enviado para {Email}",
+            "Envio de e-mail não configurado. Comunicado \"{Assunto}\" não enviado para {Email}",
             assunto,
             email);
 
-        return Task.CompletedTask;
+        throw new EnvioEmailException("Envio de e-mail não configurado neste ambiente.");
     }
 }

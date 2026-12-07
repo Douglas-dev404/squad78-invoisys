@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Json;
 using InvoiSys.Domain.Ports;
 using InvoiSys.Infrastructure.Configuration;
@@ -21,18 +20,9 @@ public sealed class BrevoEnvioEmail(
         DateTimeOffset expiraEm,
         CancellationToken cancellationToken = default)
     {
-        var validade = expiraEm.ToString("dd/MM/yyyy HH:mm 'UTC'");
-        var texto =
-            $"Olá, {nome}.\n\nRecebemos um pedido para redefinir a sua senha do InvoiSys.\n"
-            + $"Use o link abaixo até {validade}:\n\n{link}\n\n"
-            + "Se não foi você, ignore este e-mail: a senha atual continua valendo.";
-        var html =
-            $"<p>Olá, {WebUtility.HtmlEncode(nome)}.</p>"
-            + "<p>Recebemos um pedido para redefinir a sua senha do InvoiSys.</p>"
-            + $"<p><a href=\"{WebUtility.HtmlEncode(link)}\">Definir nova senha</a> (válido até {validade}).</p>"
-            + "<p>Se não foi você, ignore este e-mail: a senha atual continua valendo.</p>";
+        var (html, texto) = ModelosEmail.RedefinicaoSenha(nome, link, expiraEm);
 
-        return EnviarAsync(email, nome, "Redefinição de senha do InvoiSys", html, texto, cancellationToken);
+        return EnviarAsync(email, nome, ModelosEmail.AssuntoRedefinicaoSenha, html, texto, cancellationToken);
     }
 
     public Task EnviarComunicadoAsync(

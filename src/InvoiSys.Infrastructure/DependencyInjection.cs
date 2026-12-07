@@ -73,11 +73,20 @@ public static class DependencyInjection
             opcoes.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
         });
 
+        services.AddScoped<SmtpEnvioEmail>();
         services.AddScoped<EnvioEmailPendente>();
         services.AddScoped<IEnvioEmail>(provider =>
-            provider.GetRequiredService<IOptions<EmailOptions>>().Value.EstaConfigurado
-                ? provider.GetRequiredService<BrevoEnvioEmail>()
-                : provider.GetRequiredService<EnvioEmailPendente>());
+        {
+            var opcoes = provider.GetRequiredService<IOptions<EmailOptions>>().Value;
+            if (!opcoes.EstaConfigurado)
+            {
+                return provider.GetRequiredService<EnvioEmailPendente>();
+            }
+
+            return opcoes.UsaSmtp
+                ? provider.GetRequiredService<SmtpEnvioEmail>()
+                : provider.GetRequiredService<BrevoEnvioEmail>();
+        });
     }
 
     private static void AddDatabase(IServiceCollection services, IConfiguration configuration)
