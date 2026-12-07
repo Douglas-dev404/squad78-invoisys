@@ -126,4 +126,30 @@ public class IntegracoesEditaveisTests
         eventos[0].Mensagem.Should().Be("evento 50");
         eventos[0].Resposta!.Length.Should().BeLessThan(8100);
     }
+
+    [Fact]
+    public void Email_salvo_no_sistema_vale_por_cima_do_ambiente_e_a_senha_chega_decifrada()
+    {
+        var configuracao = Configuracao(("Email:Provedor", "Brevo"), ("Email:ApiKey", "chave-ambiente"), ("Email:Remetente", "a@b.com"));
+        var cofre = new CofreSegredos(configuracao);
+        var emUso = new IntegracoesEmUso(configuracao, cofre, NullLogger<IntegracoesEmUso>.Instance);
+
+        emUso.Email.UsaSmtp.Should().BeFalse();
+        emUso.Email.EstaConfigurado.Should().BeTrue();
+
+        emUso.Recarregar(
+        [
+            new ConfiguracaoIntegracao(ChavesIntegracao.EmailProvedor, "Smtp", false),
+            new ConfiguracaoIntegracao(ChavesIntegracao.EmailSmtpUsuario, "ana@gmail.com", false),
+            new ConfiguracaoIntegracao(ChavesIntegracao.EmailSmtpPorta, "465", false),
+            new ConfiguracaoIntegracao(ChavesIntegracao.EmailSmtpSenha, cofre.Cifrar("abcdefghijklmnop"), true),
+        ]);
+
+        emUso.Email.UsaSmtp.Should().BeTrue();
+        emUso.Email.SmtpUsuario.Should().Be("ana@gmail.com");
+        emUso.Email.SmtpPorta.Should().Be(465);
+        emUso.Email.SmtpSenha.Should().Be("abcdefghijklmnop");
+        emUso.Email.EstaConfigurado.Should().BeTrue();
+        emUso.ChavesDoSistema.Should().Contain(ChavesIntegracao.EmailSmtpSenha);
+    }
 }

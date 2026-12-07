@@ -14,7 +14,21 @@ public sealed record IntegracaoProvedorIa(string Modelo, bool ChaveConfigurada, 
 public sealed record IntegracaoIa(
     string Provedor, IntegracaoProvedorIa OpenAi, IntegracaoProvedorIa OpenRouter, bool Configurado);
 
-public sealed record IntegracoesVisao(IntegracaoJira Jira, IntegracaoIa Ia);
+public sealed record IntegracaoEmail(
+    string Provedor,
+    string Remetente,
+    string NomeRemetente,
+    bool BrevoChaveConfigurada,
+    bool BrevoChaveDoSistema,
+    string SmtpHost,
+    int SmtpPorta,
+    string SmtpUsuario,
+    bool SmtpSenhaConfigurada,
+    bool SmtpSenhaDoSistema,
+    bool SmtpSsl,
+    bool Configurado);
+
+public sealed record IntegracoesVisao(IntegracaoJira Jira, IntegracaoIa Ia, IntegracaoEmail Email);
 
 public sealed record ResultadoTeste(bool Ok, string Mensagem, long DuracaoMs);
 
@@ -28,12 +42,14 @@ public sealed class AdministracaoIntegracoes(
     IntegracoesEmUso emUso,
     IJiraClient jira,
     ILlmProvider llm,
-    IMonitorExecucao monitor)
+    IMonitorExecucao monitor,
+    IEnvioEmail envioEmail)
 {
     public IntegracoesVisao Obter()
     {
         var doSistema = emUso.ChavesDoSistema;
         var jiraOpcoes = emUso.Jira;
+        var email = emUso.Email;
 
         return new IntegracoesVisao(
             new IntegracaoJira(
@@ -53,7 +69,20 @@ public sealed class AdministracaoIntegracoes(
                     emUso.OpenRouter.Modelo,
                     emUso.OpenRouter.EstaConfigurado,
                     doSistema.Contains(ChavesIntegracao.OpenRouterApiKey)),
-                emUso.Provedor == ProvedorLlm.OpenAi ? emUso.OpenAi.EstaConfigurado : emUso.OpenRouter.EstaConfigurado));
+                emUso.Provedor == ProvedorLlm.OpenAi ? emUso.OpenAi.EstaConfigurado : emUso.OpenRouter.EstaConfigurado),
+            new IntegracaoEmail(
+                email.UsaSmtp ? EmailOptions.ProvedorSmtp : EmailOptions.ProvedorBrevo,
+                email.Remetente,
+                email.NomeRemetente,
+                !string.IsNullOrWhiteSpace(email.ApiKey),
+                doSistema.Contains(ChavesIntegracao.EmailBrevoApiKey),
+                email.SmtpHost,
+                email.SmtpPorta,
+                email.SmtpUsuario,
+                !string.IsNullOrWhiteSpace(email.SmtpSenha),
+                doSistema.Contains(ChavesIntegracao.EmailSmtpSenha),
+                email.SmtpSsl,
+                email.EstaConfigurado));
     }
 
     /// <summary>Carrega no retrato em uso o que está salvo no banco (chamado no boot).</summary>
@@ -82,6 +111,47 @@ public sealed class AdministracaoIntegracoes(
         Adicionar(gravar, openAi ? ChavesIntegracao.OpenAiModelo : ChavesIntegracao.OpenRouterModelo, modelo?.Trim());
         Adicionar(gravar, openAi ? ChavesIntegracao.OpenAiApiKey : ChavesIntegracao.OpenRouterApiKey, apiKey);
         await GravarAsync(gravar, cancellationToken);
+    }
+
+    public async Task SalvarEmailAsync(
+        string provedor, string? remetente, string? nomeRemetente, string? brevoApiKey,
+        string? smtpHost, int? smtpPorta, string? smtpUsuario, string? smtpSenha, bool? smtpSsl,
+        CancellationToken cancellationToken = default)
+    {
+        var smtp = string.Equals(provedor, EmailOptions.ProvedorSmtp, StringComparison.OrdinalIgnoreCase);
+        var gravar = new List<ConfiguracaoIntegracao>();
+        Adicionar(gravar, ChavesIntegracao.EmailProvedor, smtp ? EmailOptions.ProvedorSmtp : EmailOptions.ProvedorBrevo);
+        Adicionar(gravar, ChavesIntegracao.EmailRemetente, remetente?.Trim());
+        Adicionar(gravar, ChavesIntegracao.EmailNomeRemetente, nomeRemetente?.Trim());
+        Adicionar(gravar, ChavesIntegracao.EmailBrevoApiKey, brevoApiKey);
+        Adicionar(gravar, ChavesIntegracao.EmailSmtpHost, smtpHost?.Trim());
+        Adicionar(gravar, ChavesIntegracao.EmailSmtpPorta, smtpPorta?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Adicionar(gravar, ChavesIntegracao.EmailSmtpUsuario, smtpUsuario?.Trim());
+        // O app do Google mostra a senha de app em grupos de 4 letras com espaços; o SMTP quer tudo junto.
+        Adicionar(gravar, ChavesIntegracao.EmailSmtpSenha, smtpSenha?.Replace(" ", string.Empty));
+        Adicionar(gravar, ChavesIntegracao.EmailSmtpSsl, smtpSsl?.ToString().ToLowerInvariant());
+        await GravarAsync(gravar, cancellationToken);
+    }
+
+    /// <summary>Manda um e-mail de verificação para o destino usando a configuração em uso.</summary>
+    public async Task<ResultadoTeste> TestarEmailAsync(string destino, CancellationToken cancellationToken = default)
+    {
+        var relogio = Stopwatch.StartNew();
+        try
+        {
+            await envioEmail.EnviarComunicadoAsync(
+                destino,
+                destino,
+                "InvoiSys: teste de envio de e-mail",
+                "<p>Se você recebeu esta mensagem, o envio de e-mail do <strong>InvoiSys</strong> está funcionando.</p>",
+                "Se você recebeu esta mensagem, o envio de e-mail do InvoiSys está funcionando.",
+                cancellationToken);
+            return new ResultadoTeste(true, $"E-mail de teste enviado para {destino}.", relogio.ElapsedMilliseconds);
+        }
+        catch (EnvioEmailException exc)
+        {
+            return new ResultadoTeste(false, Resumir(exc), relogio.ElapsedMilliseconds);
+        }
     }
 
     public async Task<ResultadoTeste> TestarJiraAsync(CancellationToken cancellationToken = default)

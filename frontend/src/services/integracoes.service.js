@@ -24,3 +24,8 @@ export function buscarEventosAoVivo({ depois = 0, release, signal } = {}) {
   if (release) query.set('release', release);
   return api.get(`/execucoes/ao-vivo?${query}`, { signal });
 }
+
+export const salvarEmail = (dados) => api.put('/integracoes/email', dados);
+
+export const testarEmail = (destino) =>
+  api.post('/integracoes/email/testar', { destino }, { timeoutMs: TIMEOUT_TESTE_MS });

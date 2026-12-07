@@ -78,6 +78,7 @@ public class OpenApiTests
             "/api/v1/releases/{chaveRelease}/itens/{itemId}/excluir",
             "/api/v1/releases/{chaveRelease}/itens/{itemId}/reincluir",
             "/api/v1/releases/{chaveRelease}/exportar",
+            "/api/v1/releases/{chaveRelease}/enviar",
             "/api/v1/auth/login",
             "/api/v1/auth/me",
             "/api/v1/auth/logout",
@@ -88,7 +89,13 @@ public class OpenApiTests
             "/api/v1/integracoes/ia",
             "/api/v1/integracoes/jira/testar",
             "/api/v1/integracoes/ia/testar",
+            "/api/v1/integracoes/email",
+            "/api/v1/integracoes/email/testar",
             "/api/v1/execucoes/ao-vivo",
+            "/api/v1/destinatarios",
+            "/api/v1/destinatarios/{id}",
+            "/api/v1/destinatarios/{id}/desativar",
+            "/api/v1/destinatarios/{id}/reativar",
         ]);
     }
 

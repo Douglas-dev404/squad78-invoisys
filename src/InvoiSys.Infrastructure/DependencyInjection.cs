@@ -62,6 +62,8 @@ public static class DependencyInjection
             p => new OpcoesAoVivo<JiraOptions>(() => p.GetRequiredService<IntegracoesEmUso>().Jira));
         services.AddSingleton<IOptions<OpenAiOptions>>(
             p => new OpcoesAoVivo<OpenAiOptions>(() => p.GetRequiredService<IntegracoesEmUso>().OpenAi));
+        services.AddSingleton<IOptions<EmailOptions>>(
+            p => new OpcoesAoVivo<EmailOptions>(() => p.GetRequiredService<IntegracoesEmUso>().Email));
         services.AddSingleton<IOptions<OpenRouterOptions>>(
             p => new OpcoesAoVivo<OpenRouterOptions>(() => p.GetRequiredService<IntegracoesEmUso>().OpenRouter));
     }
@@ -76,7 +78,41 @@ public static class DependencyInjection
         services.AddSingleton<IHashSenha, Argon2idHashSenha>();
         services.AddSingleton<IEmissorToken, JwtEmissorToken>();
         services.AddScoped<AdminInicialSemeador>();
-        services.AddScoped<IEnvioEmail, EnvioEmailPendente>();
+        AddEnvioEmail(services, configuration);
+    }
+
+    private static void AddEnvioEmail(IServiceCollection services, IConfiguration configuration)
+    {
+        // IOptions<EmailOptions> é registrado ao vivo em AddIntegracoesEditaveis (editável na tela de Integrações).
+
+        services.AddHttpClient<BrevoEnvioEmail>((provider, http) =>
+        {
+            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            http.Timeout = TimeSpan.FromSeconds(30);
+        })
+        .AddStandardResilienceHandler(opcoes =>
+        {
+            opcoes.Retry.MaxRetryAttempts = 2;
+            opcoes.Retry.Delay = TimeSpan.FromSeconds(1);
+            opcoes.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);
+            opcoes.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
+            opcoes.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+        });
+
+        services.AddScoped<SmtpEnvioEmail>();
+        services.AddScoped<EnvioEmailPendente>();
+        services.AddScoped<IEnvioEmail>(provider =>
+        {
+            var opcoes = provider.GetRequiredService<IOptions<EmailOptions>>().Value;
+            if (!opcoes.EstaConfigurado)
+            {
+                return provider.GetRequiredService<EnvioEmailPendente>();
+            }
+
+            return opcoes.UsaSmtp
+                ? provider.GetRequiredService<SmtpEnvioEmail>()
+                : provider.GetRequiredService<BrevoEnvioEmail>();
+        });
     }
 
     private static void AddDatabase(IServiceCollection services, IConfiguration configuration)
@@ -98,6 +134,8 @@ public static class DependencyInjection
         services.AddScoped<ITokenRedefinicaoSenhaRepository, TokenRedefinicaoSenhaRepository>();
         services.AddScoped<IDestaqueHeroRepository, DestaqueHeroRepository>();
         services.AddScoped<IConfiguracaoIntegracaoRepository, ConfiguracaoIntegracaoRepository>();
+        services.AddScoped<IDestinatarioRepository, DestinatarioRepository>();
+        services.AddScoped<IEnvioComunicadoRepository, EnvioComunicadoRepository>();
 
         // Trava por Release (ADR-031): advisory lock de sessão numa conexão própria, fora do DbContext,
         // para durar a execução inteira do pipeline sem depender de transação.

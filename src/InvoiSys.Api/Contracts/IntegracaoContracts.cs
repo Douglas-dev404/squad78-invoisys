@@ -12,7 +12,34 @@ public sealed record IntegracaoProvedorIaOut(string Modelo, bool ChaveConfigurad
 public sealed record IntegracaoIaOut(
     string Provedor, IntegracaoProvedorIaOut OpenAi, IntegracaoProvedorIaOut OpenRouter, bool Configurado);
 
-public sealed record IntegracoesOut(IntegracaoJiraOut Jira, IntegracaoIaOut Ia);
+public sealed record SalvarEmailIn(
+    string? Provedor,
+    string? Remetente,
+    string? NomeRemetente,
+    string? BrevoApiKey,
+    string? SmtpHost,
+    int? SmtpPorta,
+    string? SmtpUsuario,
+    string? SmtpSenha,
+    bool? SmtpSsl);
+
+public sealed record TestarEmailIn(string? Destino);
+
+public sealed record IntegracaoEmailOut(
+    string Provedor,
+    string Remetente,
+    string NomeRemetente,
+    bool BrevoChaveConfigurada,
+    bool BrevoChaveDoSistema,
+    string SmtpHost,
+    int SmtpPorta,
+    string SmtpUsuario,
+    bool SmtpSenhaConfigurada,
+    bool SmtpSenhaDoSistema,
+    bool SmtpSsl,
+    bool Configurado);
+
+public sealed record IntegracoesOut(IntegracaoJiraOut Jira, IntegracaoIaOut Ia, IntegracaoEmailOut Email);
 
 public sealed record ResultadoTesteOut(bool Ok, string Mensagem, long DuracaoMs);
 

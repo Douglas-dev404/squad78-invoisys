@@ -32,6 +32,8 @@ public sealed class IntegracoesEmUso
 
     public OpenRouterOptions OpenRouter => _atual.OpenRouter;
 
+    public EmailOptions Email => _atual.Email;
+
     public ProvedorLlm Provedor => _atual.Provedor;
 
     public string ModeloAtivo => Provedor == ProvedorLlm.OpenAi ? OpenAi.Modelo : OpenRouter.Modelo;
@@ -74,6 +76,29 @@ public sealed class IntegracoesEmUso
         Sobrescrever(valores, ChavesIntegracao.OpenRouterModelo, v => openRouter.Modelo = v);
         Sobrescrever(valores, ChavesIntegracao.OpenRouterApiKey, v => openRouter.ApiKey = v);
 
+        var email = _configuracao.GetSection(EmailOptions.SecaoConfig).Get<EmailOptions>() ?? new EmailOptions();
+        Sobrescrever(valores, ChavesIntegracao.EmailProvedor, v => email.Provedor = v);
+        Sobrescrever(valores, ChavesIntegracao.EmailRemetente, v => email.Remetente = v);
+        Sobrescrever(valores, ChavesIntegracao.EmailNomeRemetente, v => email.NomeRemetente = v);
+        Sobrescrever(valores, ChavesIntegracao.EmailBrevoApiKey, v => email.ApiKey = v);
+        Sobrescrever(valores, ChavesIntegracao.EmailSmtpHost, v => email.SmtpHost = v);
+        Sobrescrever(valores, ChavesIntegracao.EmailSmtpPorta, v =>
+        {
+            if (int.TryParse(v, out var porta) && porta is > 0 and <= 65535)
+            {
+                email.SmtpPorta = porta;
+            }
+        });
+        Sobrescrever(valores, ChavesIntegracao.EmailSmtpUsuario, v => email.SmtpUsuario = v);
+        Sobrescrever(valores, ChavesIntegracao.EmailSmtpSenha, v => email.SmtpSenha = v);
+        Sobrescrever(valores, ChavesIntegracao.EmailSmtpSsl, v =>
+        {
+            if (bool.TryParse(v, out var ssl))
+            {
+                email.SmtpSsl = ssl;
+            }
+        });
+
         var provedor = DependencyInjection.LerProvedorLlm(_configuracao);
         if (valores.TryGetValue(ChavesIntegracao.IaProvedor, out var escolhido)
             && Enum.TryParse<ProvedorLlm>(escolhido, ignoreCase: true, out var parseado)
@@ -82,7 +107,7 @@ public sealed class IntegracoesEmUso
             provedor = parseado;
         }
 
-        return new Retrato(jira, openAi, openRouter, provedor, new HashSet<string>(valores.Keys));
+        return new Retrato(jira, openAi, openRouter, email, provedor, new HashSet<string>(valores.Keys));
     }
 
     private static void Sobrescrever(Dictionary<string, string> valores, string chave, Action<string> aplicar)
@@ -97,6 +122,7 @@ public sealed class IntegracoesEmUso
         JiraOptions Jira,
         OpenAiOptions OpenAi,
         OpenRouterOptions OpenRouter,
+        EmailOptions Email,
         ProvedorLlm Provedor,
         IReadOnlySet<string> ChavesDoSistema);
 }

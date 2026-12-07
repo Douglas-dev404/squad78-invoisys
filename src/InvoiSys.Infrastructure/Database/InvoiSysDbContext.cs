@@ -25,6 +25,9 @@ public sealed class InvoiSysDbContext(DbContextOptions<InvoiSysDbContext> option
     public DbSet<TokenRedefinicaoSenha> TokensRedefinicaoSenha => Set<TokenRedefinicaoSenha>();
 
     public DbSet<ConfiguracaoIntegracao> ConfiguracoesIntegracao => Set<ConfiguracaoIntegracao>();
+    public DbSet<Destinatario> Destinatarios => Set<Destinatario>();
+
+    public DbSet<EnvioComunicado> EnviosComunicado => Set<EnvioComunicado>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

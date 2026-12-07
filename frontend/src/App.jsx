@@ -15,6 +15,7 @@ import { ReleaseDetalhePage } from './pages/ReleaseDetalhePage/ReleaseDetalhePag
 import { ResetPasswordPage } from './pages/ResetPasswordPage/ResetPasswordPage';
 import { IntegracoesPage } from './pages/IntegracoesPage/IntegracoesPage';
 import { ExecucaoIaPage } from './pages/ExecucaoIaPage/ExecucaoIaPage';
+import { DestinatariosPage } from './pages/DestinatariosPage/DestinatariosPage';
 
 function LoginRoute() {
   const navigate = useNavigate();
@@ -59,6 +60,7 @@ function App() {
       <Route path="/releases/:chave" element={<ReleaseDetalhePage />} />
       <Route path="/historico" element={<SentHistoryPage />} />
       <Route path="/execucao-ia" element={<ExecucaoIaPage />} />
+      <Route path="/destinatarios" element={<DestinatariosPage />} />
       <Route path="/perfil" element={<ProfilePage />} />
       <Route element={<RotaAdmin />}>
         <Route path="/usuarios" element={<UserManagementPage />} />

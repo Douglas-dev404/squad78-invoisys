@@ -16,6 +16,9 @@ public static class IntegracaoEndpoints
             .Produces<IntegracoesOut>().ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         admin.MapPut("/ia", SalvarIaAsync).ComValidacao<SalvarIaIn>()
             .Produces<IntegracoesOut>().ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        admin.MapPut("/email", SalvarEmailAsync).ComValidacao<SalvarEmailIn>()
+            .Produces<IntegracoesOut>().ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        admin.MapPost("/email/testar", TestarEmailAsync).ComValidacao<TestarEmailIn>().Produces<ResultadoTesteOut>();
         admin.MapPost("/jira/testar", TestarJiraAsync).Produces<ResultadoTesteOut>();
         admin.MapPost("/ia/testar", TestarIaAsync).Produces<ResultadoTesteOut>();
 
@@ -45,6 +48,27 @@ public static class IntegracaoEndpoints
     {
         await administracao.SalvarIaAsync(entrada.Provedor!, entrada.Modelo, entrada.ApiKey, cancellationToken);
         return Results.Ok(ParaOut(administracao.Obter()));
+    }
+
+    private static async Task<IResult> SalvarEmailAsync(
+        [FromBody] SalvarEmailIn entrada,
+        [FromServices] AdministracaoIntegracoes administracao,
+        CancellationToken cancellationToken)
+    {
+        await administracao.SalvarEmailAsync(
+            entrada.Provedor!, entrada.Remetente, entrada.NomeRemetente, entrada.BrevoApiKey,
+            entrada.SmtpHost, entrada.SmtpPorta, entrada.SmtpUsuario, entrada.SmtpSenha, entrada.SmtpSsl,
+            cancellationToken);
+        return Results.Ok(ParaOut(administracao.Obter()));
+    }
+
+    private static async Task<IResult> TestarEmailAsync(
+        [FromBody] TestarEmailIn entrada,
+        [FromServices] AdministracaoIntegracoes administracao,
+        CancellationToken cancellationToken)
+    {
+        var r = await administracao.TestarEmailAsync(entrada.Destino!.Trim(), cancellationToken);
+        return Results.Ok(new ResultadoTesteOut(r.Ok, r.Mensagem, r.DuracaoMs));
     }
 
     private static async Task<IResult> TestarJiraAsync(
@@ -81,5 +105,10 @@ public static class IntegracaoEndpoints
             v.Ia.Provedor,
             new IntegracaoProvedorIaOut(v.Ia.OpenAi.Modelo, v.Ia.OpenAi.ChaveConfigurada, v.Ia.OpenAi.ChaveDoSistema),
             new IntegracaoProvedorIaOut(v.Ia.OpenRouter.Modelo, v.Ia.OpenRouter.ChaveConfigurada, v.Ia.OpenRouter.ChaveDoSistema),
-            v.Ia.Configurado));
+            v.Ia.Configurado),
+        new IntegracaoEmailOut(
+            v.Email.Provedor, v.Email.Remetente, v.Email.NomeRemetente,
+            v.Email.BrevoChaveConfigurada, v.Email.BrevoChaveDoSistema,
+            v.Email.SmtpHost, v.Email.SmtpPorta, v.Email.SmtpUsuario,
+            v.Email.SmtpSenhaConfigurada, v.Email.SmtpSenhaDoSistema, v.Email.SmtpSsl, v.Email.Configurado));
 }

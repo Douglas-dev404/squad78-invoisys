@@ -58,3 +58,45 @@ export function errosPorCampo(errors = {}) {
   }
   return porCampo;
 }
+
+export const PROVEDORES_EMAIL = [
+  { value: 'Smtp', label: 'Gmail / SMTP' },
+  { value: 'Brevo', label: 'Brevo (API)' },
+];
+
+/** Formulário do e-mail a partir da API. Senha e chave nunca vêm: os campos começam vazios. */
+export const formEmailInicial = (email) => ({
+  provedor: email?.provedor ?? 'Smtp',
+  remetente: email?.remetente ?? '',
+  nomeRemetente: email?.nomeRemetente ?? '',
+  smtpHost: email?.smtpHost ?? 'smtp.gmail.com',
+  smtpPorta: String(email?.smtpPorta ?? 587),
+  smtpUsuario: email?.smtpUsuario ?? '',
+  smtpSenha: '',
+  smtpSsl: email?.smtpSsl ?? true,
+  brevoApiKey: '',
+});
+
+/** Corpo do PUT /integracoes/email. Segredo em branco = manter o atual. */
+export const payloadEmail = (form) => ({
+  provedor: form.provedor,
+  remetente: form.remetente.trim(),
+  nomeRemetente: form.nomeRemetente.trim(),
+  smtpHost: form.smtpHost.trim(),
+  smtpPorta: Number.parseInt(form.smtpPorta, 10) || undefined,
+  smtpUsuario: form.smtpUsuario.trim(),
+  smtpSenha: vazio(form.smtpSenha) ? undefined : form.smtpSenha,
+  smtpSsl: form.smtpSsl,
+  brevoApiKey: vazio(form.brevoApiKey) ? undefined : form.brevoApiKey.trim(),
+});
+
+export const emailAlterado = (form, email) =>
+  form.provedor !== (email?.provedor ?? 'Smtp')
+  || form.remetente.trim() !== (email?.remetente ?? '')
+  || form.nomeRemetente.trim() !== (email?.nomeRemetente ?? '')
+  || form.smtpHost.trim() !== (email?.smtpHost ?? '')
+  || form.smtpPorta.trim() !== String(email?.smtpPorta ?? 587)
+  || form.smtpUsuario.trim() !== (email?.smtpUsuario ?? '')
+  || form.smtpSsl !== (email?.smtpSsl ?? true)
+  || !vazio(form.smtpSenha)
+  || !vazio(form.brevoApiKey);

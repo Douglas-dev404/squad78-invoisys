@@ -123,6 +123,7 @@ app.MapBrandingEndpoints();
 app.MapDashboardEndpoints();
 app.MapUsuarioEndpoints();
 app.MapIntegracaoEndpoints();
+app.MapDestinatarioEndpoints();
 
 app.Run();
 return 0;
