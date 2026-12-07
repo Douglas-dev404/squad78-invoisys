@@ -200,6 +200,25 @@ restringe a admin, porque quem envia a Release também mantém a lista.
 | Estado | [`hooks/useDestinatarios.js`](src/hooks/useDestinatarios.js) | filtros na URL (`?publico=cliente&inativos=1`), lista, `salvar`, `mudarSituacao`; recarrega depois de cada ação |
 | Tela | [`DestinatariosPage`](src/pages/DestinatariosPage/DestinatariosPage.jsx) + [`DestinatarioModal`](src/components/DestinatarioModal/DestinatarioModal.jsx) | tabela (nome, e-mail, público, situação), filtro por público, "Mostrar inativos", modal de novo/editar, desativar com confirmação. 409 (e-mail já no público) e `errors.<campo>` aparecem embaixo do campo |
 
+## Clientes (conferência)
+
+Telas `/clientes` e `/clientes/:id` (item **Clientes** do menu), só leitura: o cadastro continua em
+`/destinatarios`. Os cards ficam em duas seções, **Clientes** (público `cliente`) e **Comunicação
+interna** (`comercial`, `suporte`, `interno`). O detalhe mostra os dados do destinatário e as Releases
+relacionadas, com o status **Pendente**, **Aprovada**, **Enviada** ou **Reprovada**.
+
+| Peça | Arquivo | O que faz |
+|---|---|---|
+| Regras | [`utils/clientes.js`](src/utils/clientes.js) | `separarPorSecao`, `filtrarDestinatarios` (busca por nome/e-mail, inativos), `releasesDoDestinatario` (status da relação), `contarPorStatus` |
+| Service | [`services/clientes.service.js`](src/services/clientes.service.js) | `carregarRelacoesDoPublico(publico)`: detalhe das 30 Releases mais recentes e das 50 últimas exportações do público (com `envios`), 4 chamadas por vez; falha parcial volta em `falhas` |
+| Estado | [`hooks/useClientes.js`](src/hooks/useClientes.js), [`hooks/useCliente.js`](src/hooks/useCliente.js) | lista com inativos; detalhe achado na lista (não há `GET /destinatarios/{id}`) e Releases carregadas depois |
+| Telas | [`ClientesPage`](src/pages/ClientesPage/ClientesPage.jsx), [`ClienteDetalhePage`](src/pages/ClienteDetalhePage/ClienteDetalhePage.jsx) | cards com busca e "Mostrar inativos"; detalhe com informações, chips por status que filtram e link para cada Release |
+
+A relação vem da versão do público do destinatário: **Enviada** se alguma exportação da Release tem
+envio `enviado` para ele; senão o status da versão (`aprovado` → Aprovada, com aviso se o último envio
+falhou; `reprovado` → Reprovada; `aguardando_revisao` → Pendente). Release `pendente`/`processando`
+sem versão também conta como Pendente; a que falhou sem gerar a versão fica de fora.
+
 ## Enviar por e-mail (F-19, #148)
 
 Na tela da Release, a `BarraRevisao` mostra **Enviar por e-mail** ao lado de Exportar. Com a versão
