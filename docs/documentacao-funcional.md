@@ -184,9 +184,9 @@ Limitações atuais, conferidas no código:
 - Só as exportações têm histórico próprio na API (RF-19). A tela de histórico do front
   monta as outras ações a partir do detalhe das Releases (RF-11): mostra só a última
   decisão de cada versão, e edições/exclusões de itens aparecem sem hora nem autor.
-- O e-mail (RF-04, RF-05 e RF-26) só sai de verdade com `Email__ApiKey` e
-  `Email__Remetente` configurados (Brevo, ADR-033). Sem eles, o adapter `EnvioEmailPendente`
-  escreve no log da API (nível Warning) e o envio do RF-26 é registrado como `enviado`.
+- O e-mail (RF-04, RF-05 e RF-26) sai por SMTP (Gmail com senha de app) ou Brevo, escolhido na tela
+  Integrações ou em `Email__*` (ver `docs/envio-email-gmail.md`). Sem provedor configurado, a
+  redefinição de senha só escreve no log (Warning) e o comunicado do RF-26 falha com erro explícito.
 
 ### 4.2 Requisitos não funcionais
 
