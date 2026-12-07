@@ -84,6 +84,11 @@ Base: `/api/v1`. "Autenticado" = qualquer usuário ativo com token, de qualquer 
 | POST | `/releases/{chave}/exportar` | — | sim | sim | `ExportacaoEndpoints.cs` |
 | GET | `/exportacoes` | — | sim | sim | `ExportacaoEndpoints.cs` |
 | GET | `/exportacoes/{id}` | — | sim | sim | `ExportacaoEndpoints.cs` |
+| POST | `/releases/{chave}/enviar` | — | sim | sim | `ExportacaoEndpoints.cs` |
+| GET | `/destinatarios` | — | sim | sim | `DestinatarioEndpoints.cs` |
+| POST | `/destinatarios` | — | sim | sim | `DestinatarioEndpoints.cs` |
+| PUT | `/destinatarios/{id}` | — | sim | sim | `DestinatarioEndpoints.cs` |
+| POST | `/destinatarios/{id}/desativar` · `/reativar` | — | sim | sim | `DestinatarioEndpoints.cs` |
 | POST | `/usuarios` | — | não (403) | sim | `UsuarioEndpoints.cs` (policy `Admin`) |
 | GET | `/usuarios` | — | não (403) | sim | `UsuarioEndpoints.cs` (policy `Admin`) |
 | POST | `/usuarios/{id}/desativar` | — | não (403) | sim | `UsuarioEndpoints.cs` (policy `Admin`) |
@@ -167,6 +172,8 @@ de Release por papel) e tem, só ele, "Gerenciar usuários" (cadastrar, listar, 
 | RF-22 | Listar usuários (só admin) | `GET /api/v1/usuarios` |
 | RF-23 | Desativar usuário, exceto a própria conta (só admin) | `POST /api/v1/usuarios/{id}/desativar` |
 | RF-24 | Criar o administrador inicial no primeiro boot, se não houver nenhum usuário | sem rota: `AdminInicialSemeador`, no startup |
+| RF-25 | Cadastrar, editar, desativar e reativar destinatários de e-mail, cada um ligado a um público; o mesmo e-mail não se repete no mesmo público | `GET/POST /api/v1/destinatarios`, `PUT /api/v1/destinatarios/{id}`, `POST .../desativar` e `.../reativar` |
+| RF-26 | Enviar por e-mail a versão aprovada de um público aos destinatários escolhidos (ativos e do mesmo público), registrando o resultado de cada um | `POST /api/v1/releases/{chave}/enviar`; resultado em `GET /api/v1/exportacoes/{id}` (`envios`) |
 
 Limitações atuais, conferidas no código:
 
@@ -174,10 +181,12 @@ Limitações atuais, conferidas no código:
   `PublicoAlvo.Cliente` por padrão). O modelo e as rotas de revisão/exportação já aceitam
   os quatro públicos (`cliente`, `comercial`, `suporte`, `interno`), mas as outras versões
   ainda não são geradas.
-- A tela "Histórico de Envios" do front ainda usa dados de exemplo
-  (`frontend/src/data/sentHistory.mock.js`), não a rota do RF-19.
-- O envio de e-mail do RF-04/RF-05 ainda não tem SMTP: o adapter `EnvioEmailPendente`
-  escreve o link no log da API (nível Warning).
+- Só as exportações têm histórico próprio na API (RF-19). A tela de histórico do front
+  monta as outras ações a partir do detalhe das Releases (RF-11): mostra só a última
+  decisão de cada versão, e edições/exclusões de itens aparecem sem hora nem autor.
+- O e-mail (RF-04, RF-05 e RF-26) sai por SMTP (Gmail com senha de app) ou Brevo, escolhido na tela
+  Integrações ou em `Email__*` (ver `docs/envio-email-gmail.md`). Sem provedor configurado, a
+  redefinição de senha só escreve no log (Warning) e o comunicado do RF-26 falha com erro explícito.
 
 ### 4.2 Requisitos não funcionais
 
@@ -528,17 +537,25 @@ Aprovar, Reabrir e Reprocessar pedem confirmação em diálogo.
 
 ![Detalhe da Release 2027.01.0 aguardando revisão](telas/07-detalhe-release.png)
 
-### 8.8 Histórico de Envios — `SentHistoryPage` (`/historico`)
+### 8.8 Histórico de Ações — `SentHistoryPage` (`/historico`)
 
-**Mostra:** lista paginada de comunicados formalizados com filtros por texto, período,
-tom e status. **Atenção:** a tela ainda usa dados de exemplo
-(`frontend/src/data/sentHistory.mock.js`); a integração com `GET /exportacoes` não foi
-feita.
+**Mostra:** linha do tempo das ações do sistema, da mais recente para a mais antiga:
 
-**Ações:** filtrar, limpar filtros, paginar. O botão "Exportar log" ainda não tem ação
-ligada à API.
+- **Envio**: cada exportação (`GET /exportacoes`), com quem gerou e o formato;
+- **Aprovação** e **Reprovação** (com motivo): a decisão mais recente de cada versão, tirada
+  do detalhe das 30 Releases mais recentes (`GET /releases/{chave}`);
+- só para **admin**: **Edição** e **Exclusão de item** (contagem por versão; a API não
+  registra hora nem autor, então aparecem como "Depois de" a última execução concluída,
+  com selo "Data aproximada") e **Processamento** pela IA (status, modelo e erro).
 
-![Histórico de envios (dados de exemplo)](telas/08-historico.png)
+Filtros por chave ou título, período, ação e público, além de contadores clicáveis por
+ação. Se alguma Release não carrega, um aviso diz qual e o resto da tela continua.
+
+**Ações:** filtrar, limpar filtros, paginar, atualizar, abrir a Release, ver o conteúdo de
+um envio (`GET /exportacoes/{id}`) e "Exportar log", que baixa um CSV (separado por `;`)
+do que está filtrado.
+
+![Histórico (print anterior, ainda da versão com dados de exemplo)](telas/08-historico.png)
 
 ### 8.9 Meu Perfil — `ProfilePage` (`/perfil`)
 

@@ -2,6 +2,7 @@ using InvoiSys.Application.Acesso;
 
 using InvoiSys.Application.Autenticacao;
 using InvoiSys.Application.Consulta;
+using InvoiSys.Application.Destinatarios;
 using InvoiSys.Application.Exportacao;
 using InvoiSys.Application.Pipeline;
 using InvoiSys.Application.Revisao;
@@ -24,9 +25,8 @@ public static class DependencyInjection
             provider.GetRequiredService<ILlmProvider>(),
             provider.GetRequiredService<IReleaseRepository>(),
             provider.GetRequiredService<IBloqueioProcessamento>(),
-            string.Equals(configuration["Llm:Provedor"]?.Trim(), "OpenAi", StringComparison.OrdinalIgnoreCase)
-                ? configuration["OpenAi:Modelo"]
-                : configuration["OpenRouter:Modelo"]));
+            provider.GetRequiredService<IModeloIaAtivo>().Modelo,
+            provider.GetRequiredService<IMonitorExecucao>()));
 
         services.AddScoped(provider =>
         {
@@ -54,8 +54,10 @@ public static class DependencyInjection
         services.AddScoped<ConsultaExportacoes>();
         services.AddScoped<ConsultaDestaques>();
         services.AddScoped<ExportacaoComunicado>();
+        services.AddScoped<EnvioComunicadoPorEmail>();
         services.AddScoped<Acesso.Autenticacao>();
         services.AddScoped<AdministracaoUsuarios>();
+        services.AddScoped<CadastroDestinatarios>();
 
         return services;
     }

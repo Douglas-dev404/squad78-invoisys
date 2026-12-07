@@ -34,12 +34,27 @@ segredo do GitHub é `AZURE_WEBAPP_PUBLISH_PROFILE`, que o workflow usa para faz
 | `Jira__BaseUrl` / `Jira__Email` / `Jira__ApiToken` | credenciais do Jira (o token só vale para a conta do e-mail) |
 | `Jira__Projeto` | chave do projeto das Releases, ex.: `INV` (obrigatória: sem ela a API responde 501) |
 | `Jira__ReleaseNote__TipoSubtarefa` / `Jira__ReleaseNote__CampoCustomizado` | opcionais: nome do tipo de subtarefa da Release Note (padrão `Release Note`) ou id do campo customizado |
+| `Email__ApiKey` / `Email__Remetente` / `Email__NomeRemetente` | chave da API da Brevo (app.brevo.com → SMTP & API → API Keys) / e-mail remetente verificado na Brevo / `InvoiSys`. Sem os dois primeiros, nenhum e-mail sai: o link de senha e os envios só aparecem no log (ADR-033) |
 | `Llm__Provedor` / `OpenAi__ApiKey` / `OpenAi__Modelo` | `OpenAi` / chave de platform.openai.com / `gpt-4o-mini` |
 | `Database__MigrarAoIniciar` | `true` |
 | `Proxy__ConfiarCabecalhosEncaminhados` | `true` (o App Service tem proxy na frente; sem isso o rate limit do login vale para todos juntos) |
 | `WEBSITES_PORT` | `8080` (porta do container) |
 
 Trocar um App Setting reinicia a API sozinho.
+
+## Integrações editáveis na tela
+
+Jira e IA também podem ser configurados na tela **Configurações → Integrações** (só `admin`). O que for
+salvo ali vale por cima das App Settings, sem reiniciar a API; as App Settings continuam sendo o padrão
+quando nada foi salvo. Token do Jira e chaves da IA ficam **cifrados** (AES-256-GCM) na tabela
+`configuracoes_integracao` e nunca voltam para a tela.
+
+A chave de cifragem vem de `Configuracoes__ChaveCriptografia` (opcional) ou, na falta dela, de
+`Auth__Jwt__Chave`. **Trocar essa chave invalida os segredos salvos na tela**: a API loga o aviso e volta a
+usar as App Settings até alguém salvar de novo.
+
+A tela **Execução da IA** (`/execucao-ia`, qualquer usuário logado) mostra as chamadas à IA em tempo real.
+Os eventos ficam só em memória (últimos 400) e somem ao reiniciar a API.
 
 ## Recriar do zero (Azure CLI)
 
